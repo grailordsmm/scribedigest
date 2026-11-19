@@ -1,5 +1,5 @@
 import * as pdfjs from './vendor/pdf.js';
-import { spreadStart, spreadPages, adjacentSpread, coverOffset, interpolateOffset, renderWidth, safeLink, linkBox } from './viewer-model.js?v=1.4.0';
+import { spreadStart, spreadPages, adjacentSpread, coverOffset, interpolateOffset, renderWidth, safeLink, linkBox } from './viewer-model.js?v=1.4.1';
 
 import { cachedPage, storePage } from './viewer-cache.js?v=1.3.0';
 
@@ -234,7 +234,7 @@ export async function mount(root) {
                 const page = await pdf.getPage(index + 1);
                 const viewport = page.getViewport({ scale: 1 });
                 return (await page.getAnnotations({ intent: 'display' })).filter(item => item.subtype === 'Link' && item.rect).map(item => ({
-                    url: item.url ? safeLink(item.url, root.dataset.pdf) : null, dest: item.dest,
+                    url: item.url ? safeLink(item.url, root.dataset.pdf, document.baseURI) : null, dest: item.dest,
                     box: linkBox([...viewport.convertToViewportPoint(item.rect[0], item.rect[1]), ...viewport.convertToViewportPoint(item.rect[2], item.rect[3])], viewport.width, viewport.height, pageRatio),
                 })).filter(item => item.box && (item.url || item.dest));
             })());

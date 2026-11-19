@@ -31,9 +31,9 @@ export function renderWidth(cssWidth, pixelRatio = 1) {
     return Math.min(2048, Math.max(512, Math.ceil(cssWidth * Math.min(2, pixelRatio) / 256) * 256));
 }
 
-export function safeLink(value, base) {
+export function safeLink(value, base, documentBase) {
     try {
-        const url = new URL(value, base);
+        const url = new URL(value, new URL(base, documentBase));
         return ['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol) ? url.href : null;
     } catch { return null; }
 }

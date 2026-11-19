@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       if (range && !/^bytes=(\d*)-(\d*)$/.test(range)) return new Response('Invalid range', { status: 416 });
       const object = await getPdf(book.storageId || book.id, range, pdfFilename(book));
       if (!object.Body) throw new Error('Missing object body');
-      const headers = new Headers({ 'Content-Type': 'application/pdf', 'Content-Disposition': disposition, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' });
+      const headers = new Headers({ 'Content-Type': 'application/pdf', 'Content-Disposition': disposition, 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' });
       if (object.ContentLength !== undefined) {
         headers.set('Content-Length', String(object.ContentLength));
         headers.set('X-PDF-Content-Length', String(object.ContentLength));
@@ -32,7 +32,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const file = path.join(bookDir(book.storageId || book.id), pdfFilename(book));
   let size: number;
   try { size = (await stat(file)).size; } catch { return new Response('Not found', { status: 404 }); }
-  const headers = new Headers({ 'Content-Type': 'application/pdf', 'Content-Disposition': disposition, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' });
+  const headers = new Headers({ 'Content-Type': 'application/pdf', 'Content-Disposition': disposition, 'X-Content-Type-Options': 'nosniff', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' });
   let start = 0, end = size - 1;
   const range = req.headers.get('range');
   if (range) {
