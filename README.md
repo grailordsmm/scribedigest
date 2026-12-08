@@ -33,7 +33,9 @@ TURNSTILE_SECRET_KEY=<widget-secret-key>
 TURNSTILE_HOSTNAME=flipbook.example.com
 ```
 
-Use the exact hostname without a scheme or port. The app checks the token on the server and requires its hostname and `login` action to match. Login fails closed if configuration is missing or Cloudflare verification is unavailable. Restart after changes. For local development, create a widget that explicitly allows `localhost` and use `TURNSTILE_HOSTNAME=localhost`; do not use Cloudflare's always-pass test keys in production. Cloudflare's dummy test secret returns `example.com` and omits the action, so it is not accepted by the production verifier.
+Use the exact hostname without a scheme or port. The app checks the token on the server and requires its hostname and `login` action to match. Login fails closed if configuration is missing or Cloudflare verification is unavailable. Restart after changes.
+
+For local development with a real widget, allow `localhost` in Cloudflare and set `TURNSTILE_HOSTNAME=localhost`. To use Cloudflare's test widget instead, leave the site key and secret unset, add `TURNSTILE_LOCAL_TEST=1` to `.env.local`, and bind the dev server to localhost with `npm run dev -- --hostname localhost`. Leave `TURNSTILE_HOSTNAME` unset or set it to `localhost`. This mode accepts Cloudflare's test response only on `localhost` during development. The admin password is still required.
 
 In Cloudflare Security > Security rules, create a rate-limiting rule for the deployed hostname and path `/api/login`, counting by client IP, and block excessive requests (for example, more than 5 per minute, where the plan supports it). Restrict the origin so clients cannot bypass Cloudflare, and configure the proxy to overwrite forwarded headers. Supported rule fields and thresholds vary by plan; on Free, match the path and scope it to the intended zone. The app also applies a shared process-local limit of 8 attempts per 15 minutes as a backstop; it resets on restart and can temporarily block all users, so it does not replace Cloudflare's rule. No Cloudflare rule is created automatically.
 
@@ -51,6 +53,50 @@ R2_SECRET_ACCESS_KEY=<secret-access-key>
 
 Use the account-level S3 endpoint without the bucket name at the end. Restart the app after changing the configuration. New PDFs are stored privately in R2 and served through the app; old local books stay local. Titles, ID mappings, and other metadata remain on the server, so back up the complete `DATA_DIR` as well as the R2 bucket. Existing books retain their original storage keys. Deleting a book deletes its PDF from its original storage and then removes its local metadata; previously cached copies may remain until they expire. Configure an R2 lifecycle rule to abort incomplete multipart uploads as an additional safeguard.
 
-This version creates, reads, renames, replaces the PDF for, and deletes publications and generates iframe embed code. Replacing a PDF keeps the publication title and link and updates its page count. It does not yet import existing WordPress books, generate actual cover thumbnails, provide folders, track views, or implement advanced Publuu features. PDF URLs are public and should contain only material intended for readers. Embedding requires the hosting proxy to permit framing of the reader URL; global X-Frame-Options or Content-Security-Policy frame-ancestors restrictions may block it. See [FLIPBOOK-AUDIT.md](./FLIPBOOK-AUDIT.md) for the remaining operational risks.
+This version creates, reads, renames, replaces the PDF for, and deletes publications and generates iframe embed code. Replacing a PDF keeps the publication title and link and updates its page count. PDF URLs are public and should contain only material intended for readers. Embedding requires the hosting proxy to permit framing of the reader URL. See [FLIPBOOK-AUDIT.md](./FLIPBOOK-AUDIT.md) for operational risks.
+
+## Analytics
+
+Sign in to the executive overview at /dashboard. Manage books at /dashboard/flipbooks and open the reports at /dashboard/analytics. The reporting API uses the same admin session. Google Analytics stores the reporting data and the app caches responses in server memory.
+
+Use /dashboard/settings for workspace preferences and /dashboard/settings/integrations for Google Tag Manager and GA4 reporting. The app saves these preferences and IDs in settings.json under DATA_DIR. The file also records the most recent GA4 connection result. Back it up with the rest of the data directory.
+
+For local UI testing before GA4 has data, set GA4_LOCAL_DATA=1 in .env.local and run the development server. Remove it or set it to 0 to use a real property locally. Production builds ignore this setting. These values live in the reporting layer and do not create library entries.
+
+### Connect Google Analytics
+
+1. Create or select a Google Cloud project and enable the Google Analytics Data API.
+2. Create a dedicated service account. In Google Analytics, open the property’s **Property access management**, add the service account email and grant **Viewer** access.
+3. Enter the numeric GA4 property ID for the flipbook website in **Settings → Integrations**. If the property contains other streams, enter the flipbook stream ID to scope realtime reports to that stream.
+4. Set the service account credentials in the server environment and restart the app. Save the GA4 settings and select **Test connection**. A successful request can return zero rows when the property is new.
+
+```dotenv
+GA4_CLIENT_EMAIL=
+GA4_PRIVATE_KEY=
+```
+
+Use a quoted PEM private key with escaped newline characters, or omit GA4_CLIENT_EMAIL and GA4_PRIVATE_KEY when using Application Default Credentials. Set the workspace time zone to the property’s reporting time zone. GA4_FLIPBOOK_PROPERTY_ID, GA4_PROPERTY_ID, GA4_FLIPBOOK_STREAM_ID and GA4_TIME_ZONE act as defaults until you save the corresponding settings. [Google’s Data API quickstart](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart)
+
+Historical reports use the flipbook hostname. Realtime reports use the flipbook stream when its ID is supplied, or the full configured flipbook property otherwise.
+
+Realtime data is cached for one minute. Recent overview reports are cached for 15 minutes, acquisition, audience, content, publications and advertiser reports for 30 minutes, and technology reports for one hour. Date ranges ending more than a week ago are cached for six hours. Refresh fetches a new report unless the same selection was fetched in the last 30 seconds. Google Analytics can revise recent historical data, and it may apply reporting thresholds.
+
+### Install Google Tag Manager
+
+Save the web container ID beginning with GTM- and enable it under **Tracking & Measurement**. The application uses a single container on public production pages served from the flipbook hostname. The Google Tag Manager script loads after the visitor grants analytics consent. Authentication pages, dashboard screens and PDF routes stay outside this integration.
+
+Create and publish your Google tag, consent checks, triggers and event tags in Google Tag Manager. Previous installations using the application’s direct GA4 reader tag should configure their Google tag in GTM and use the Integrations page to enable the container. For the main website hosted outside this repository, install its container in that site’s own project. [Google’s Tag Manager installation guide](https://support.google.com/tagmanager/answer/14842164)
+
+### Reader and advertiser reports
+
+After opt-in, the reader exposes flipbook_open, flipbook_page_turn, flipbook_download and flipbook_share in the GTM data layer. To send those signals to GA4, configure Custom Event triggers and GA4 Event tags in the container. Register flipbook_page as an event-scoped custom dimension in GA4 to see turns by page. Publication reports identify books by their stable numeric reader path.
+
+To show sponsored links, set GA4_READER_PROMOTIONS to a JSON object keyed by flipbook ID. Each entry includes a stable promotion ID, advertiser name, link label and HTTPS destination. An optional page number limits the link to that reader page.
+
+```dotenv
+GA4_READER_PROMOTIONS='{"12345678":[{"id":"sponsor-a","advertiser":"Example advertiser","label":"Visit sponsor","url":"https://example.com/","page":2}]}'
+```
+
+Sponsored links expose view_promotion and select_promotion data-layer signals with an ecommerce object. Configure the container to forward the ecommerce data to GA4. The advertiser report groups impressions and clicks by advertiser and placement. [Google’s promotion tracking guide](https://developers.google.com/analytics/devguides/collection/ga4/ecommerce#apply_promotions)
 
 The vendored reader is GPL-2.0-or-later, as is the source plugin. Its PDF.js and PageFlip vendors retain their respective license notices.

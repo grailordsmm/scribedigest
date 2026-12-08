@@ -2,14 +2,63 @@
 @import "@fontsource-variable/playfair-display";
 @import "tailwindcss";
 @import "tw-animate-css";
-@theme inline { --color-background:#fff; --color-popover:#fff; --color-popover-foreground:#020617; --color-foreground:#020617; --color-primary:#0f172a; --color-primary-foreground:#fff; --color-secondary:#f1f5f9; --color-secondary-foreground:#0f172a; --color-accent:#f1f5f9; --color-accent-foreground:#0f172a; --color-muted:#f1f5f9; --color-muted-foreground:#64748b; --color-border:#e2e8f0; --color-input:#e2e8f0; --color-ring:#94a3b8; --color-destructive:#b91c1c; }
+@theme inline {
+  --color-background: var(--workspace-paper, #fff);
+  --color-card: var(--workspace-paper, #fff);
+  --color-card-foreground: var(--workspace-ink, #020617);
+  --color-popover: var(--workspace-paper, #fff);
+  --color-popover-foreground: var(--workspace-ink, #020617);
+  --color-foreground: var(--workspace-ink, #020617);
+  --color-primary: var(--workspace-primary, #0f172a);
+  --color-primary-foreground: var(--workspace-primary-ink, #fff);
+  --color-secondary: var(--workspace-muted, #f1f5f9);
+  --color-secondary-foreground: var(--workspace-ink, #0f172a);
+  --color-accent: var(--workspace-muted, #f1f5f9);
+  --color-accent-foreground: var(--workspace-ink, #0f172a);
+  --color-muted: var(--workspace-muted, #f1f5f9);
+  --color-muted-foreground: var(--workspace-secondary, #64748b);
+  --color-border: var(--workspace-border, #e2e8f0);
+  --color-input: var(--workspace-border, #e2e8f0);
+  --color-ring: #94a3b8;
+  --color-destructive: #b91c1c;
+}
 body{margin:0;background:#fff;color:#020617;font-family:Arial,sans-serif} button{cursor:pointer}
 .admin-font { font-family: 'Inter Variable', sans-serif; }
 
 /* Shared typography and controls for the private workspace. */
 .admin-font { font-size: 1rem; line-height: 1.5; }
-.admin-font [data-slot="input"] { min-height: 2.75rem; font-size: 1rem; }
-.admin-font [data-slot="button"] { font-size: 0.9375rem; }
+.admin-font :is([data-slot="input"], [data-slot="native-select"][data-size="default"]) { min-height: 2.75rem; }
 .admin-font [data-slot="button"][data-size="default"] { min-height: 2.75rem; }
 
-.workspace-title { font-family: "Playfair Display Variable", serif; font-size: 2rem; line-height: 1.2; }
+.workspace-title { font-family: "Playfair Display Variable", serif; font-size: var(--workspace-title-size, 2rem); line-height: 1.2; }
+
+.workspace-surface {
+  color-scheme: light;
+  --workspace-paper: light-dark(#fff, #111827);
+  --workspace-canvas: light-dark(#f8fafc, #0b1220);
+  --workspace-muted: light-dark(#f1f5f9, #202b3e);
+  --workspace-ink: light-dark(#020617, #f1f5f9);
+  --workspace-secondary: light-dark(#475569, #b9c6d9);
+  --workspace-border: light-dark(#e2e8f0, #344258);
+  --workspace-primary: light-dark(#0f172a, #e2e8f0);
+  --workspace-primary-ink: light-dark(#fff, #131d2d);
+  --report-line: light-dark(#24558d, #8abcf5);
+  --report-comparison: light-dark(#6b7280, #acb6c6);
+  background-color: var(--workspace-canvas);
+  color: var(--workspace-ink);
+}
+.workspace-surface[data-theme="dark"] { color-scheme: dark; }
+.workspace-surface[data-theme="system"] { color-scheme: light dark; }
+.workspace-surface .bg-white { background-color: var(--workspace-paper); }
+.workspace-surface .bg-slate-50 { background-color: var(--workspace-canvas); }
+.workspace-surface :is(.bg-slate-100, [class~="hover:bg-slate-100"]:hover, [class~="focus:bg-slate-100"]:focus) { background-color: var(--workspace-muted); }
+.workspace-surface :is(.border-slate-100, .border-slate-200, .border-slate-300, .divide-slate-100 > :not(:last-child)) { border-color: var(--workspace-border); }
+.workspace-surface :is(.text-slate-950, .text-slate-900, .text-slate-800) { color: var(--workspace-ink); }
+.workspace-surface :is(.text-slate-700, .text-slate-600, .text-slate-500, .text-slate-400) { color: var(--workspace-secondary); }
+.workspace-surface .text-blue-800 { color: light-dark(#193cb8, #9cc4ff); }
+.workspace-surface .text-emerald-700 { color: light-dark(#007a55, #6ee7bc); }
+.workspace-surface :is(.text-red-700, .text-red-800) { color: light-dark(#b91c1c, #fca5a5); }
+.workspace-surface .bg-red-50 { background-color: light-dark(#fef2f2, #401c28); }
+.workspace-surface:is([data-slot="dialog-content"], [data-slot="dropdown-menu-content"]) { background-color: var(--workspace-paper); }
+.workspace-surface [data-slot="alert"][data-variant="destructive"],
+.workspace-surface [data-slot="alert"][data-variant="destructive"] [data-slot="alert-description"] { color: light-dark(#b91c1c, #fca5a5); }

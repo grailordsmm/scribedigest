@@ -9,7 +9,7 @@ let attempts = 0;
 const windowMs = 15 * 60 * 1000;
 export async function POST(req: Request) {
   if (!await sameOrigin()) return NextResponse.json({ error: 'Invalid request.' }, { status: 403 });
-  const config = turnstileConfig();
+  const config = turnstileConfig(req.headers.get('host') ?? '');
   if (!config) return NextResponse.json({ error: 'Sign-in security is not configured.' }, { status: 503 });
   const now = Date.now();
   if (now >= windowStart + windowMs) { windowStart = now; attempts = 0; }

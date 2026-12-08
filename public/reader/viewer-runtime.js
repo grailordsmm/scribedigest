@@ -488,12 +488,14 @@ export async function mount(root) {
             maxShadowOpacity: 0.32, drawShadow: true,
         });
         book.on('flip', event => {
-            if (soundArmed && event.data !== current) {
+            const changed = event.data !== current;
+            if (soundArmed && changed) {
                 soundArmed = false;
                 clearTimeout(soundTimer);
                 playFlipSound();
             }
             sync();
+            if (changed) root.dispatchEvent(new CustomEvent('scribe-page-turn', { detail: { page: current + 1 } }));
         });
         book.on('changeOrientation', () => requestAnimationFrame(() => { if (!destroyed) sync(); }));
         book.on('changeState', event => {
